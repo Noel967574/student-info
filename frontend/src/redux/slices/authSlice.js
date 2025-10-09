@@ -1,5 +1,6 @@
+// src/redux/slices/authSlice.js
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import axios from "axios";
+import api from "../../../utils/axiosInstance";
 
 // ✅ safely get user from localStorage
 let parsedUser = null;
@@ -23,11 +24,8 @@ export const registerUser = createAsyncThunk(
   "auth/registerUser",
   async (userData, thunkApi) => {
     try {
-      const res = await axios.post(
-        "http://localhost:5000/api/user/register-user",
-        userData
-      );
-      return res.data.userDetails; // Only return user details
+      const res = await api.post("/user/register-user", userData);
+      return res.data.userDetails;
     } catch (e) {
       const message =
         e.response?.data?.message || e.message || "Registration failed!";
@@ -41,15 +39,10 @@ export const loginUser = createAsyncThunk(
   "auth/loginUser",
   async (credentials, thunkApi) => {
     try {
-      const res = await axios.post(
-        "http://localhost:5000/api/user/login",
-        credentials
-      );
+      const res = await api.post("/user/login", credentials);
 
-      // ✅ Fix: backend returns { user, token }
       const { user, token } = res.data;
 
-      // store to localStorage
       localStorage.setItem("user", JSON.stringify(user));
       localStorage.setItem("token", token);
 
@@ -65,16 +58,8 @@ export const loginUser = createAsyncThunk(
 export const getSingleUser = createAsyncThunk(
   "auth/getSingleUser",
   async (id, thunkApi) => {
-    const state = thunkApi.getState();
     try {
-      const res = await axios.get(
-        `http://localhost:5000/api/user/user-details/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${state.auth.token}`,
-          },
-        }
-      );
+      const res = await api.get(`/user/user-details/${id}`);
       return res.data.userDetails;
     } catch (e) {
       return thunkApi.rejectWithValue(
@@ -106,7 +91,6 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // register
       .addCase(registerUser.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -121,8 +105,6 @@ const authSlice = createSlice({
         state.error = action.payload;
         state.user = null;
       })
-
-      // login
       .addCase(loginUser.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -139,8 +121,6 @@ const authSlice = createSlice({
         state.user = null;
         state.token = null;
       })
-
-      // get single user
       .addCase(getSingleUser.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -158,3 +138,6 @@ const authSlice = createSlice({
 
 export const { logout, clearAuthState } = authSlice.actions;
 export default authSlice.reducer;
+
+
+

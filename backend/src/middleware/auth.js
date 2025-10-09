@@ -1,4 +1,3 @@
-// backend/middleware/auth.js
 import jwt from "jsonwebtoken";
 import httpStatus from "http-status";
 
@@ -9,7 +8,9 @@ import httpStatus from "http-status";
 export function authorizeUser(req, res, next) {
   try {
     const authHeader = req.headers.authorization || "";
-    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : null;
 
     if (!token) {
       return res
@@ -23,7 +24,7 @@ export function authorizeUser(req, res, next) {
     // Attach user data to request
     req.user = {
       _id: payload.id || payload._id || payload.userId,
-      role: payload.role || "user", // default role
+      role: payload.role || "regular",
     };
 
     if (!req.user._id) {
@@ -42,13 +43,13 @@ export function authorizeUser(req, res, next) {
 
 /**
  * Role-based access control
- * Usage: checkRole("admin"), checkRole("user", "admin")
+ * Usage: checkRole("admin"), checkRole("regular", "admin")
  */
 export function checkRole(...allowedRoles) {
   return (req, res, next) => {
     let userRole = req.user.role;
 
-    // Treat staff as admin
+    // Treat staff as admin if needed
     if (userRole === "staff") userRole = "admin";
 
     if (!allowedRoles.includes(userRole)) {

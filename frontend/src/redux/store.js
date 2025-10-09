@@ -1,10 +1,15 @@
+// src/redux/store.js
 import { configureStore } from "@reduxjs/toolkit";
 import userReducer from "./slices/userSlice";
 import authReducer from "./slices/authSlice";
 
-export const store = configureStore({
+const store = configureStore({
   reducer: {
-    user: userReducer, // ✅ make sure this key matches your selector
+    user: userReducer,
     auth: authReducer,
   },
 });
+
+export default store;
+
+

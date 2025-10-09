@@ -32,7 +32,7 @@ export const addUser = createAsyncThunk("user/addUser", async (data, thunkAPI) =
     const res = await axios.post("http://localhost:5000/api/user/register-user", data, {
       headers: { Authorization: `Bearer ${state.auth.token}` },
     });
-    return res.data.user || {}; // return new user
+    return res.data.userDetails; // match backend
   } catch (error) {
     return thunkAPI.rejectWithValue(error.response?.data?.message || error.message);
   }
@@ -63,3 +63,7 @@ const userSlice = createSlice({
 });
 
 export default userSlice.reducer;
+
+
+
+

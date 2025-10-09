@@ -1,172 +1,113 @@
-import { useState } from "react";
-import { X } from "lucide-react";
-import axios from "axios";
-import { useSelector } from "react-redux";
+import React, { useState } from "react";
 
-export default function CreateEventModal({ isOpen, onClose, onCreated }) {
-  const { token } = useSelector((state) => state.auth);
-
+function CreateUserModal({ isOpen, onClose, onAddUser }) {
   const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    type: "other",
-    startDate: "",
-    endDate: "",
-    location: "",
+    name: "",
+    username: "",
+    email: "",
+    password: "",
+    role: "regular",
   });
 
-  const [loading, setLoading] = useState(false);
-  const [feedback, setFeedback] = useState({ error: "", success: "" });
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleAddUser = () => {
+    onAddUser(formData);
+    setFormData({
+      name: "",
+      username: "",
+      email: "",
+      password: "",
+      role: "regular",
+    });
+  };
 
   if (!isOpen) return null;
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setFeedback({ error: "", success: "" });
-
-    try {
-      await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}/api/events/create-event`,
-        formData,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      setFeedback({ success: "✅ Event created successfully!", error: "" });
-      setFormData({
-        title: "",
-        description: "",
-        type: "other",
-        startDate: "",
-        endDate: "",
-        location: "",
-      });
-      onCreated && onCreated();
-      setTimeout(() => onClose(), 800);
-    } catch (err) {
-      setFeedback({
-        error: err.response?.data?.message || "❌ Failed to create event",
-        success: "",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-xl shadow-lg w-full max-w-xl p-6 relative overflow-y-auto max-h-[90vh]">
-        {/* Close Button */}
-        <button
-          className="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
-          onClick={onClose}
-        >
-          <X size={24} />
-        </button>
+    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+      <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
+        <h2 className="text-xl font-semibold mb-4">Add User</h2>
 
-        {/* Title */}
-        <h2 className="text-2xl font-bold mb-4 text-gray-800">Add New Event</h2>
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-1">Name</label>
+          <input
+            type="text"
+            name="name"
+            value={formData.name}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border rounded-md"
+          />
+        </div>
 
-        {/* Feedback */}
-        {feedback.error && <p className="text-red-500 mb-3">{feedback.error}</p>}
-        {feedback.success && <p className="text-green-600 mb-3">{feedback.success}</p>}
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-1">User Name</label>
+          <input
+            type="text"
+            name="username"
+            value={formData.username}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border rounded-md"
+          />
+        </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Title */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Title</label>
-            <input
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              required
-            />
-          </div>
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-1">Email</label>
+          <input
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border rounded-md"
+          />
+        </div>
 
-          {/* Description */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Description</label>
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              rows={4}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              required
-            />
-          </div>
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-1">Password</label>
+          <input
+            type="password"
+            name="password"
+            value={formData.password}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border rounded-md"
+          />
+        </div>
 
-          {/* Type & Dates */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block mb-1 font-semibold">Type</label>
-              <select
-                name="type"
-                value={formData.type}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              >
-                <option value="exam">Exam</option>
-                <option value="meeting">Meeting</option>
-                <option value="holiday">Holiday</option>
-                <option value="workshop">Workshop</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block mb-1 font-semibold">Start Date</label>
-              <input
-                type="datetime-local"
-                name="startDate"
-                value={formData.startDate}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block mb-1 font-semibold">End Date</label>
-              <input
-                type="datetime-local"
-                name="endDate"
-                value={formData.endDate}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
-          {/* Location */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Location (optional)</label>
-            <input
-              name="location"
-              value={formData.location}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 text-white py-2 rounded-lg shadow-md hover:bg-blue-700 transition disabled:opacity-50"
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-1">Role</label>
+          <select
+            name="role"
+            value={formData.role}
+            onChange={handleChange}
+            className="w-full px-3 py-2 border rounded-md"
           >
-            {loading ? "Saving..." : "Save Event"}
+            <option value="admin">Admin</option>
+            <option value="regular">Regular</option>
+          </select>
+        </div>
+
+        <div className="flex justify-end space-x-3">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+          >
+            Cancel
           </button>
-        </form>
+          <button
+            onClick={handleAddUser}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Add User
+          </button>
+        </div>
       </div>
     </div>
   );
 }
+
+export default CreateUserModal;
+
+
+

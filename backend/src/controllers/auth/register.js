@@ -3,10 +3,10 @@ import { registerSchema } from "../../validators/authValidator.js";
 import bcrypt from "bcrypt";
 import httpStatus from "http-status";
 
-//controller function to register users
+// Controller function to register users
 const registerUser = async (req, res) => {
   try {
-    // vaildate the request body with the registerSchema
+    // Validate the request body
     const { error } = registerSchema.validate(req.body);
 
     if (error) {
@@ -15,53 +15,50 @@ const registerUser = async (req, res) => {
         message: error.details[0].message,
       });
     }
-    
+
     const { name, username, password, email, role } = req.body;
 
-    const emailExists = await User.findOne({
-      email,
-    });
-
+    // Check if email already exists
+    const emailExists = await User.findOne({ email });
     if (emailExists) {
-      res.status(httpStatus.BAD_REQUEST).json({
+      return res.status(httpStatus.BAD_REQUEST).json({
         status: "Error",
-        message: "User with email already exists",
+        message: "User with this email already exists",
       });
     }
 
-    const userName = await User.findOne({
-      username,
-    });
-
-    if (userName) {
-      res.status(httpStatus.BAD_REQUEST).json({
+    // Check if username already exists
+    const userNameExists = await User.findOne({ username });
+    if (userNameExists) {
+      return res.status(httpStatus.BAD_REQUEST).json({
         status: "Error",
         message: "Username already exists",
       });
     }
 
-    //hash your password before saving to database
+    // Hash password before saving
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    //create and save user details to the database
+    // Create and save user
     const createdUser = await User.create({
-      name: name,
-      username: username,
-      email: email,
+      name,
+      username,
+      email,
       password: hashedPassword,
-      role: role,
+      role,
     });
 
-    //send a response(as view after successful registration)
+    // Send success response
     res.status(httpStatus.CREATED).json({
       status: "Success",
       message: "User registered successfully",
       userDetails: createdUser,
     });
   } catch (error) {
+    console.error("Register User Error:", error);
     res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
       status: "Error",
-      message: "An error occurred while registering user",
+      message: "An error occurred while registering the user",
       error: error.message,
     });
   }

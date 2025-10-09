@@ -1,5 +1,6 @@
-import { useParams, useNavigate } from "react-router-dom";
+// src/admin/pages/EventDetails.jsx
 import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useSelector } from "react-redux";
 import AdminLayout from "../components/AdminLayout";
@@ -8,94 +9,148 @@ export default function EventDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { token } = useSelector((state) => state.auth);
-
   const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
+  // Fetch event details
   useEffect(() => {
-    const fetchEvent = async () => {
+    (async () => {
       try {
-        setLoading(true);
         const res = await axios.get(
-          `${import.meta.env.VITE_API_BASE_URL}/api/events/get-single-event/${id}`,
-          { headers: { Authorization: `Bearer ${token}` } }
+          `${import.meta.env.VITE_API_BASE_URL}/api/events/${id}`
         );
-        setEvent(res.data.event || res.data);
-        setError("");
-      } catch (e) {
-        console.error("Fetch event error:", e.response?.data || e.message);
-        setError(e.response?.data?.message || "Failed to load event");
+        setEvent(res.data.event);
+      } catch (err) {
+        console.error("❌ Failed to load event:", err);
       } finally {
         setLoading(false);
       }
-    };
-    fetchEvent();
-  }, [id, token]);
+    })();
+  }, [id]);
 
-  if (loading)
+  // Archive event
+  const handleArchive = async () => {
+    if (!window.confirm("Archive this event?")) return;
+    try {
+      await axios.put(
+        `${import.meta.env.VITE_API_BASE_URL}/api/events/${id}/archive`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      navigate("/admin/events");
+    } catch (err) {
+      console.error("❌ Failed to archive event:", err);
+      alert("Failed to archive event");
+    }
+  };
+
+  // Delete event
+  const handleDelete = async () => {
+    if (!window.confirm("Delete this event permanently?")) return;
+    try {
+      await axios.delete(
+        `${import.meta.env.VITE_API_BASE_URL}/api/events/${id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      navigate("/admin/events");
+    } catch (err) {
+      console.error("❌ Failed to delete event:", err);
+      alert("Failed to delete event");
+    }
+  };
+
+  if (loading) {
     return (
       <AdminLayout>
-        <div className="flex justify-center items-center h-[70vh] text-gray-500">
+        <div className="p-6 text-center text-lg text-gray-600">
           Loading event...
         </div>
       </AdminLayout>
     );
+  }
 
-  if (error)
+  if (!event) {
     return (
       <AdminLayout>
-        <div className="flex justify-center items-center h-[70vh] text-red-500">
-          {error}
-        </div>
+        <div className="p-6 text-center text-red-600">Event not found</div>
       </AdminLayout>
     );
-
-  if (!event) return null;
+  }
 
   return (
     <AdminLayout>
-      <div className="min-h-screen w-full p-4 md:p-8 flex justify-center items-start bg-gray-100">
-        <div className="relative w-full max-w-3xl p-6 md:p-8 rounded-2xl shadow-2xl bg-white/20 backdrop-blur-lg border border-white/30">
-          <button
-            onClick={() => navigate(-1)}
-            className="mb-6 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"
-          >
-            ← Back
-          </button>
+      <div className="relative min-h-screen bg-gray-900">
+        {/* Background image */}
+        <div className="absolute inset-0">
+          <img
+            src="https://images.unsplash.com/photo-1515165562835-c4c1b0b1eaa4?auto=format&fit=crop&w=2000&q=80"
+            alt="Background"
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+        </div>
 
-          <h1 className="text-2xl md:text-3xl font-bold mb-4 text-white">
-            {event.title}
-          </h1>
+        {/* Content */}
+        <div className="relative z-10 flex justify-center items-start pt-20 px-4 sm:px-6">
+          <div className="max-w-3xl w-full bg-white/10 backdrop-blur-md rounded-2xl shadow-2xl p-8 text-white">
+            <h1 className="text-4xl font-extrabold mb-4">{event.title}</h1>
+            <p className="text-gray-200 mb-6">{event.description}</p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-white mb-6">
-            <div>
-              <p>
-                <strong>Type:</strong> {event.type}
-              </p>
-              <p>
-                <strong>Start:</strong>{" "}
-                {new Date(event.startDate).toLocaleString()}
-              </p>
-              <p>
-                <strong>End:</strong>{" "}
-                {new Date(event.endDate || event.startDate).toLocaleString()}
-              </p>
-            </div>
-            <div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <span className="font-semibold">Type:</span> {event.type || "N/A"}
+              </div>
+              <div>
+                <span className="font-semibold">Start:</span>{" "}
+                {event.startDate
+                  ? new Date(event.startDate).toLocaleString()
+                  : "N/A"}
+              </div>
+              <div>
+                <span className="font-semibold">End:</span>{" "}
+                {event.endDate ? new Date(event.endDate).toLocaleString() : "N/A"}
+              </div>
               {event.location && (
-                <p>
-                  <strong>Location:</strong> {event.location}
-                </p>
+                <div>
+                  <span className="font-semibold">Location:</span>{" "}
+                  {event.location}
+                </div>
               )}
-              <p>
-                <strong>Author:</strong> {event.author?.name || "N/A"}
-              </p>
+              <div>
+                <span className="font-semibold">Recurrence:</span>{" "}
+                {event.recurrence || "N/A"}
+              </div>
+              <div>
+                <span className="font-semibold">Visibility:</span>{" "}
+                {event.visibility || "N/A"}
+              </div>
+              <div>
+                <span className="font-semibold">Reminder:</span>{" "}
+                {event.reminderPolicy || "N/A"}
+              </div>
+              <div>
+                <span className="font-semibold">Created by:</span>{" "}
+                {event.author?.name || "Unknown"}
+              </div>
             </div>
-          </div>
 
-          <div className="text-white whitespace-pre-line leading-relaxed">
-            {event.description || "No description provided."}
+            {/* Actions */}
+            <div className="mt-8 flex flex-wrap gap-4">
+              
+             
+              <button
+                onClick={handleDelete}
+                className="px-6 py-3 rounded-xl bg-red-600 text-white hover:bg-red-700 font-semibold shadow-md transition"
+              >
+                Delete
+              </button>
+              <button
+                onClick={() => navigate("/admin/events")}
+                className="px-6 py-3 rounded-xl bg-white text-black hover:bg-gray-200 font-semibold shadow-md transition"
+              >
+                Back to Events
+              </button>
+            </div>
           </div>
         </div>
       </div>

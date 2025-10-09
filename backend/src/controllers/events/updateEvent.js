@@ -42,3 +42,7 @@ export async function updateEvent(req, res) {
       .json({ status: "Error", message: err.message });
   }
 }
+
+
+
+

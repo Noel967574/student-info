@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { getUsers, deleteUser } from "../../redux/slices/userSlice";
+import { getUsers, deleteUser, addUser } from "../../redux/slices/userSlice";
 import { Plus, Trash2, Eye, Search } from "lucide-react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -48,17 +48,29 @@ export default function AllUsers() {
       .finally(() => setIsDeleteModalOpen(false));
   };
 
-  const handleAddUser = (data) => {
-    console.log("Add user:", data);
+  const handleAddUser = async (data) => {
+  try {
+    // dispatch addUser async thunk
+    await dispatch(addUser(data)).unwrap();
+
+    // Close modal
     setIsCreateModalOpen(false);
-    toast.success("User added (mock)!");
-  };
+
+    // Refresh user list after adding
+    dispatch(getUsers());
+
+    toast.success("User added successfully!");
+  } catch (error) {
+    toast.error(`Failed to add user: ${error}`);
+  }
+};
+
 
   const viewUser = (id) => navigate(`/user-details/${id}`);
 
   return (
     <AdminLayout>
-      <div className="p-6 md:p-8 bg-gray-50 min-h-screen">
+      <div className="p-6">
         <ToastContainer position="top-right" autoClose={3000} />
 
         {/* Header */}
@@ -88,7 +100,7 @@ export default function AllUsers() {
           <p className="text-center text-gray-500 py-6">No users found.</p>
         )}
 
-        {/* Users Grid / Responsive */}
+        {/* Users Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {!loading &&
             filteredUsers.map((user) => (

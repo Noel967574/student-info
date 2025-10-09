@@ -129,3 +129,5 @@ const DetailItem = ({ icon, label, value }) => (
 );
 
 export default UserDetails;
+
+
